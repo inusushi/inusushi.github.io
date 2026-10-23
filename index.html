@@ -1343,6 +1343,8 @@ h2 .acc{color:var(--rosa)}
 .addmini{width:30px;height:30px;border-radius:50%;background:rgba(255,95,0,.16);border:1.5px solid var(--naranja);color:var(--naranja);font-weight:900;font-size:1.05rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s ease,color .12s ease}
 .addmini:hover{background:var(--naranja);color:#fff}
 .promo-salmon{display:inline-block;margin-left:.4rem;padding:.14rem .5rem;font-size:.62rem;font-weight:900;letter-spacing:.02em;color:#fff;border-radius:20px;background:linear-gradient(90deg,#1e6fe0,#3fc7ff);vertical-align:middle;white-space:nowrap}
+.promo-cortesia{text-align:center;line-height:1.15;padding:.2rem .6rem;border-radius:12px}
+.promo-cortesia .cortesia{display:block;font-size:.52rem;font-weight:700;letter-spacing:.04em;opacity:.92}
 
 /* ===== KAGE ===== */
 .kage-wrap{background:linear-gradient(135deg, rgba(255,73,176,.12), rgba(29,29,27,0)), var(--negro-tarjeta);border:1.5px solid rgba(255,73,176,.3);border-radius:26px;padding:2.2rem 1.8rem;display:grid;grid-template-columns:1fr 260px;gap:1.8rem;align-items:center}
@@ -1776,7 +1778,7 @@ footer{border-top:2px solid var(--rosa);margin-top:1rem;background:var(--negro-s
       <button class="tore-card" type="button" data-name="Inu Tore" data-price="360" data-cfg="tore" data-add>
         <img src="fotos/inu-tore-grande.webp" alt="Inu Tore">
         <div class="tore-info">
-          <div class="tore-nombre">Inu Tore — 50 piezas<small>Tore significa "charola" en japonés — es la charola clásica de sushi</small></div>
+          <div class="tore-nombre">Inu Tore — 50 piezas<span class="promo-salmon promo-cortesia">+ 4 MUSHIPAN<span class="cortesia">cortesía</span></span><small>Tore significa "charola" en japonés — es la charola clásica de sushi</small></div>
           <p class="tore-desc">5 rollos a elegir + 5 soyas ponzu + 5 toppings.</p>
           <div class="tore-foot"><span class="tore-precio">$360</span><span class="btn btn-wa tore-btn">🐾 Configurar</span></div>
         </div>
@@ -1784,7 +1786,7 @@ footer{border-top:2px solid var(--rosa);margin-top:1rem;background:var(--negro-s
       <button class="tore-card" type="button" data-name="Sen'yo Tore" data-price="460" data-cfg="tore" data-add>
         <img src="fotos/sen-yo-tore-grande.webp" alt="Sen'yo Tore">
         <div class="tore-info">
-          <div class="tore-nombre">Sen'yo Tore — 50 piezas<small>La charola especial: incluye opciones con salmón, camarón, atún y kanikama</small></div>
+          <div class="tore-nombre">Sen'yo Tore — 50 piezas<span class="promo-salmon promo-cortesia">+ 4 MUSHIPAN<span class="cortesia">cortesía</span></span><small>La charola especial: incluye opciones con salmón, camarón, atún y kanikama</small></div>
           <p class="tore-desc">Incluye opciones con salmón, camarón, atún y kanikama.</p>
           <div class="tore-foot"><span class="tore-precio">$460</span><span class="btn btn-wa tore-btn">🐾 Configurar</span></div>
         </div>
@@ -2870,6 +2872,21 @@ document.getElementById('sendOrder').addEventListener('click', function(){
          '<button type="button" id="exPicMenos">−</button><span class="val" id="exPicVal">0</span><button type="button" id="exPicMas">+</button></div></div>';
     h += '<p class="cfg-soya-total" id="extraResumen">Extra: 0 de 5</p></div>';
 
+    // Promo: 4 Mushipan de regalo con cada charola. Solo ofrece los sabores
+    // activos en MUSHI_DISPONIBLE. Para apagarla: PROMO_TORE_MUSHIPAN = 0 y
+    // quitar los listones "+ 4 MUSHIPAN" de las tarjetas.
+    var saboresRegalo = PROMO_TORE_MUSHIPAN ? mushiDisponibles(MUSHI_DULCES.concat(MUSHI_SALADOS)) : [];
+    var hayRegalo = saboresRegalo.length && saboresRegalo[0] !== 'Sin sabores disponibles por ahora';
+    if (hayRegalo){
+      h += '<div class="cfg-step"><h4>5 · 🎁 Elige tus ' + PROMO_TORE_MUSHIPAN + ' Mushipan de regalo</h4><p class="cfg-note">Van gratis con tu charola. Puedes repetir el mismo sabor.</p>';
+      for (var k = 1; k <= PROMO_TORE_MUSHIPAN; k++){
+        h += '<div class="cfg-row"><span class="n">' + k + '.</span><select data-mushi-regalo="' + k + '"><option value="">— Elige un sabor —</option>';
+        saboresRegalo.forEach(function(sab){ h += opt(sab, sab, false); });
+        h += '</select></div>';
+      }
+      h += '<p class="cfg-err" id="cfgErrMushi">Elige los sabores de tus ' + PROMO_TORE_MUSHIPAN + ' Mushipan 🙏</p></div>';
+    }
+
     body.innerHTML = h;
 
     var picante = 0, exPon = 0, exPic = 0;
@@ -2922,6 +2939,17 @@ document.getElementById('sendOrder').addEventListener('click', function(){
         rollosElegidos.push((i) + '. ' + rSel.value + (cob[0] !== 'Rollo fresco' ? ' — ' + cob[0] + ' (+$' + cob[1] + ')' : ' — rollo fresco'));
       }
       document.getElementById('cfgErrRolls').style.display = faltan ? 'block' : 'none';
+
+      var mushiRegalo = [];
+      if (hayRegalo){
+        var faltaMushi = false;
+        for (var k = 1; k <= PROMO_TORE_MUSHIPAN; k++){
+          var mSel = body.querySelector('[data-mushi-regalo="' + k + '"]');
+          if (!mSel.value) faltaMushi = true; else mushiRegalo.push(mSel.value);
+        }
+        document.getElementById('cfgErrMushi').style.display = faltaMushi ? 'block' : 'none';
+        if (faltaMushi) faltan = true;
+      }
       if (faltan) return;
 
       var toppingsElegidos = [];
@@ -2936,6 +2964,9 @@ document.getElementById('sendOrder').addEventListener('click', function(){
       lines.push('Soya incluida: ' + (5 - picante) + ' ponzu · ' + picante + ' ponzu picante');
       if (exPon + exPic > 0){
         lines.push('Soya extra (+$10 c/u): ' + exPon + ' ponzu · ' + exPic + ' ponzu picante');
+      }
+      if (mushiRegalo.length){
+        lines.push('🎁 Promo +' + mushiRegalo.length + ' Mushipan de regalo: ' + mushiRegalo.join(', '));
       }
 
       var total = recalc();
@@ -3031,6 +3062,7 @@ document.getElementById('sendOrder').addEventListener('click', function(){
   addBtn.addEventListener('click', function(){ if (cfgOnAdd) cfgOnAdd(); });
 
   // ---------- Generico (Sakana Bowl, Palomitas, Rollitos10, Kushiage3, Onigiris, Gohan/Yakimeshi, Mushi Pan) ----------
+  var PROMO_TORE_MUSHIPAN = 4; // Mushipan de regalo por charola (0 = promo apagada)
   var MUSHI_DULCES = ['Chocobanana', 'Chocolate Abuelita', 'Nutella', 'Nutella con Filadelfia y Nuez (Premium)', 'Galleta Oreo',
     'Frutos Rojos', 'Zarzamora y Queso Crema', 'Pay de Limón', 'Mango con Queso Crema'];
   var MUSHI_SALADOS = ['Cerdo Teriyaki', 'Carne con Cebollín', 'Pizza de Pepperoni'];
